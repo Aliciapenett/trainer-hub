@@ -2519,7 +2519,9 @@ function buildAssessmentPDFContent(trainee, day, done, prev) {
       : sections.flatMap(sec => [`<tr><td colspan="${prev?3:2}" style="padding:.4rem .6rem;font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#0369a1;background:#f0f9ff;border-bottom:1px solid #e2e8f0">${sec.section}</td></tr>`, sectionRows(sec.items)]).join('');
     return `<div style="margin-bottom:1.25rem"><div style="background:#0f3460;color:#fff;padding:.45rem .8rem;border-radius:6px 6px 0 0;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em">${title}</div><table style="width:100%;border-collapse:collapse;border:1px solid #e2e8f0;border-top:none"><thead><tr style="background:#f8fafd"><th style="padding:.4rem .6rem;text-align:left;font-size:.7rem;color:#64748b;border-bottom:1px solid #e2e8f0">Skill</th><th style="padding:.4rem .6rem;text-align:center;font-size:.7rem;color:#64748b;border-bottom:1px solid #e2e8f0">Score</th>${prev?'<th style="padding:.4rem .6rem;text-align:center;font-size:.7rem;color:#64748b;border-bottom:1px solid #e2e8f0">Prev</th>':''}</tr></thead><tbody>${rows}</tbody></table></div>`;
   }
-  const allItems = [...PROGRAM_KNOWLEDGE.flatMap(s=>s.items),...CLINICAL_KNOWLEDGE.flatMap(s=>s.items),...SONO_SKILLS];
+  const isMA = isMaProtocol(trainee.protocol);
+  const sonoItems = isMA ? MA_SONO_SKILLS : SONO_SKILLS;
+  const allItems = [...PROGRAM_KNOWLEDGE.flatMap(s=>s.items),...CLINICAL_KNOWLEDGE.flatMap(s=>s.items),...sonoItems];
   const graded = done ? allItems.map(i=>done['sk_'+i.id]).filter(g=>g&&g!=='N/A') : [];
   const positive = graded.filter(g=>g==='O'||g==='S').length;
   const score = graded.length ? Math.round((positive/graded.length)*100) : null;
@@ -2537,10 +2539,10 @@ function buildAssessmentPDFContent(trainee, day, done, prev) {
     ${renderSection('Program Knowledge', PROGRAM_KNOWLEDGE, false)}
     ${done&&done.clinicalSignoff?`<div style="font-size:.78rem;color:#64748b;margin-bottom:1rem"><strong>Clinical Knowledge Sign-off:</strong> ${done.clinicalSignoff}</div>`:''}
     ${renderSection('Clinical Knowledge', CLINICAL_KNOWLEDGE, false)}
-    ${renderSection('Ultrasonographer Skills', SONO_SKILLS, true)}
+    ${renderSection(isMA ? 'MA Ultrasound Knowledge' : 'Ultrasonographer Skills', sonoItems, true)}
     ${done&&done.comments?`<div style="margin-bottom:1rem"><div style="font-size:.78rem;font-weight:700;margin-bottom:.3rem;color:#0f3460">Additional Comments</div><div style="background:#f8fafd;border:1px solid #e2e8f0;border-radius:6px;padding:.65rem;font-size:.8rem">${done.comments}</div></div>`:''}
     <div style="border-top:2px solid #e2e8f0;padding-top:1rem;margin-top:.5rem;display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem">
-      <div><div style="font-size:.7rem;font-weight:700;text-transform:uppercase;color:#64748b;margin-bottom:.6rem">Ultrasonographer Sign-off</div><div style="border-bottom:1px solid #1e293b;min-height:28px;font-size:.82rem">${done&&done.sonoSignoff||''}</div></div>
+      <div><div style="font-size:.7rem;font-weight:700;text-transform:uppercase;color:#64748b;margin-bottom:.6rem">${isMA ? 'Clinical Sign-off' : 'Ultrasonographer Sign-off'}</div><div style="border-bottom:1px solid #1e293b;min-height:28px;font-size:.82rem">${done&&done.sonoSignoff||''}</div></div>
       <div><div style="font-size:.7rem;font-weight:700;text-transform:uppercase;color:#64748b;margin-bottom:.6rem">Preceptor Sign-off</div><div style="border-bottom:1px solid #1e293b;min-height:28px"></div></div>
       <div><div style="font-size:.7rem;font-weight:700;text-transform:uppercase;color:#64748b;margin-bottom:.6rem">Date</div><div style="border-bottom:1px solid #1e293b;min-height:28px;font-size:.82rem">${done&&done.signoffDate?fmtDate(done.signoffDate):''}</div></div>
     </div>
